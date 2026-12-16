@@ -1,12 +1,16 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import accuracy_score, classification_report, recall_score, f1_score, confusion_matrix
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
+from sklearn.base import clone
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 import joblib
+import os
 
 df=pd.read_csv('data/student.csv',sep=';')
 
@@ -92,27 +96,93 @@ preprocessor=ColumnTransformer(
 )
 print('\npreprocessor created successfully')
 
-model=Pipeline([
-    ('preprocessor',preprocessor),
-    ('model',LogisticRegression(max_iter=1000, class_weight='balanced'))
-])
+models = {
+    'Logistic Regression': LogisticRegression(
+        max_iter=1000,
+        class_weight='balanced'
+    ),
 
-model.fit(X_train,y_train)
-print('\nModel trained successfully')
+    'Decision Tree': DecisionTreeClassifier(
+        random_state=42,
+        class_weight='balanced'
+    ),
 
-pred=model.predict(X_test)
-acc=accuracy_score(y_test,pred)
-recall=recall_score(y_test,pred,pos_label='At Risk')
-f1=f1_score(y_test,pred,pos_label='At Risk')
-report=classification_report(y_test,pred)
-cm=confusion_matrix(y_test,pred,labels=['At Risk','Pass'])
+    'Random Forest': RandomForestClassifier(
+        n_estimators=200,
+        random_state=42,
+        class_weight='balanced'
+    )
+}
 
-print('\nPredictions:\n',pred[:10])
-print('\nAccuracy:\n',acc)
-print('\nrecall:\n',recall)
-print('\nf1:\n',f1)
-print('\nclassification_report:\n',report)
-print('\ncm:\n',cm)
+results = []
+trained_models = {}
 
-joblib.dump(model, 'models/student_performance_model.pkl')
-print('\nModel saved successfully!')
+for name, classifier in models.items():
+
+    model = Pipeline([
+        ('preprocessor', clone(preprocessor)),
+        ('model', classifier)
+    ])
+
+    model.fit(X_train, y_train)
+
+    pred = model.predict(X_test)
+
+    acc = accuracy_score(y_test, pred)
+
+    recall = recall_score(
+        y_test, pred, pos_label='At Risk'
+    )
+
+    f1 = f1_score(
+        y_test, pred, pos_label='At Risk'
+    )
+
+    report = classification_report(y_test, pred)
+
+    cm = confusion_matrix(
+        y_test, pred, labels=['At Risk', 'Pass']
+    )
+
+    results.append({
+        'Model': name,
+        'Accuracy': acc,
+        'Recall': recall,
+        'F1 Score': f1
+    })
+
+    trained_models[name] = model
+
+    print(f'\n{name}')
+    print('Accuracy:', acc)
+    print('Recall:', recall)
+    print('F1 Score:', f1)
+    print('Classification Report:\n', report)
+    print('Confusion Matrix:\n', cm)
+
+
+comparison = pd.DataFrame(results)
+
+comparison = comparison.sort_values(
+    by='F1 Score',
+    ascending=False
+)
+
+print('\nMODEL COMPARISON:\n')
+print(comparison.to_string(index=False))
+
+
+best_model_name = comparison.iloc[0]['Model']
+best_model = trained_models[best_model_name]
+
+print('\nBest Model:', best_model_name)
+
+
+os.makedirs('models', exist_ok=True)
+
+joblib.dump(
+    best_model,
+    'models/student_performance_model.pkl'
+)
+
+print('\nBest model saved successfully!')
