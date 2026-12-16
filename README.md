@@ -4,7 +4,7 @@
 
 The **Student Performance Prediction** project uses Machine Learning to predict whether a student is likely to **Pass** or be **At Risk** based on their study habits, academic history, family support, and other relevant factors.
 
-The project uses a **Logistic Regression** model and a **Streamlit** web application to make predictions through a simple, interactive user interface.
+The project compares three Machine Learning classification algorithms: **Logistic Regression, Decision Tree, and Random Forest**. The best-performing model is automatically selected based on its F1-score and saved for making predictions through an interactive **Streamlit** web application.
 
 ## 🎯 Objectives
 
@@ -92,23 +92,29 @@ The model uses the following 10 input features:
 6. **Preprocessing:**
    - Apply `StandardScaler` to numerical features.
    - Apply `OneHotEncoder` to categorical features.
-7. **Model training:** Train a Logistic Regression classifier with `class_weight='balanced'`.
-8. **Model evaluation:** Evaluate predictions using accuracy, recall, F1-score, a classification report, and a confusion matrix.
+7. **Model training:** Train and compare three classification algorithms: Logistic Regression, Decision Tree, and Random Forest.
+8. **Model evaluation:** Evaluate all three models using accuracy, recall, and F1-score for the `At Risk` class. Select the best-performing model based on its F1-score.
 9. **Model saving:** Save the complete preprocessing and classification pipeline using Joblib.
 10. **Web deployment:** Load the saved model into Streamlit to generate predictions from user inputs.
 
 ## 🤖 Model Details
 
-**Algorithm:** Logistic Regression
+The project compares three classification algorithms:
 
-The model is implemented using a Scikit-learn pipeline that combines preprocessing and classification.
+- **Logistic Regression:** A linear classification algorithm used to predict binary outcomes.
+- **Decision Tree:** A tree-based algorithm that makes predictions using feature-based decision rules.
+- **Random Forest:** An ensemble learning algorithm that combines multiple decision trees to improve prediction performance.
 
-Key configuration:
+Each model is trained using a Scikit-learn pipeline that combines preprocessing and classification.
 
-- `max_iter=1000` — Allows additional iterations for model convergence.
-- `class_weight='balanced'` — Adjusts class weights according to their frequencies in the training data.
+The best-performing model is selected based on the F1-score of the `At Risk` class and saved using Joblib.
+
+### Model Configuration
+
+- `class_weight='balanced'` — Adjusts class weights according to class frequencies.
 - `StandardScaler` — Standardizes numerical features.
 - `OneHotEncoder` — Encodes categorical features while ignoring unseen categories during prediction.
+- `Pipeline` and `ColumnTransformer` — Combine preprocessing and model training into a single workflow.
 
 ### Evaluation Metrics
 
@@ -124,6 +130,11 @@ Actual evaluation scores depend on the dataset and training run.
 
 ## 💻 Setup
 
+### 1. Clone the repository
+
+git clone https://github.com/karthiksujith/Student_Performance.git
+
+cd Student_Performance
 
 ### 2. Create a virtual environment
 
@@ -208,14 +219,13 @@ The application displays the predicted class (`PASS` or `AT RISK`) and the estim
 
 ## ⚠️ Limitations
 
-- Logistic Regression may not capture complex relationships between student characteristics and academic outcomes.
+- - The selected model may not capture all complex relationships between student characteristics and academic outcomes.
 - The model's predictions are estimates and may not accurately represent every student's circumstances.
 - An at-risk prediction should not be treated as a definitive judgment about a student's ability or future.
 - The probability displayed by the application is a model estimate and is not necessarily a calibrated real-world probability.
 
 ## 🔮 Future Improvements
 
-- Compare Logistic Regression with Random Forest, Decision Tree, and other classification algorithms.
 - Add visualizations and more detailed evaluation metrics to the Streamlit dashboard.
 - Improve probability calibration and assess performance on independent datasets.
 - Perform feature importance analysis and model interpretation.
