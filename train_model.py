@@ -4,10 +4,9 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import accuracy_score, classification_report, recall_score, f1_score, confusion_matrix
-from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, classification_report, make_scorer, recall_score, f1_score, confusion_matrix
+from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.base import clone
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 import joblib
 import os
@@ -114,51 +113,60 @@ models = {
     )
 }
 
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+scoring = {
+    'accuracy': 'accuracy',
+    'recall': make_scorer(
+        recall_score,
+        pos_label='At Risk'
+    ),
+    'f1': make_scorer(
+        f1_score,
+        pos_label='At Risk'
+    )
+}
+
 results = []
 trained_models = {}
 
 for name, classifier in models.items():
 
     model = Pipeline([
-        ('preprocessor', clone(preprocessor)),
+        ('preprocessor', preprocessor),
         ('model', classifier)
     ])
 
-    model.fit(X_train, y_train)
-
-    pred = model.predict(X_test)
-
-    acc = accuracy_score(y_test, pred)
-
-    recall = recall_score(
-        y_test, pred, pos_label='At Risk'
+    scores = cross_validate(
+        model,
+        X_train,
+        y_train,
+        cv=cv,
+        scoring=scoring,
+        n_jobs=-1
     )
 
-    f1 = f1_score(
-        y_test, pred, pos_label='At Risk'
-    )
-
-    report = classification_report(y_test, pred)
-
-    cm = confusion_matrix(
-        y_test, pred, labels=['At Risk', 'Pass']
-    )
+    avg_accuracy = scores['test_accuracy'].mean()
+    avg_recall = scores['test_recall'].mean()
+    avg_f1 = scores['test_f1'].mean()
 
     results.append({
         'Model': name,
-        'Accuracy': acc,
-        'Recall': recall,
-        'F1 Score': f1
+        'Accuracy': avg_accuracy,
+        'Recall': avg_recall,
+        'F1 Score': avg_f1
     })
 
     trained_models[name] = model
 
     print(f'\n{name}')
-    print('Accuracy:', acc)
-    print('Recall:', recall)
-    print('F1 Score:', f1)
-    print('Classification Report:\n', report)
-    print('Confusion Matrix:\n', cm)
+    print('Average Accuracy:', avg_accuracy)
+    print('Average Recall:', avg_recall)
+    print('Average F1 Score:', avg_f1)
 
 
 comparison = pd.DataFrame(results)
@@ -168,15 +176,50 @@ comparison = comparison.sort_values(
     ascending=False
 )
 
-print('\nMODEL COMPARISON:\n')
+print('\nCROSS-VALIDATION MODEL COMPARISON:\n')
 print(comparison.to_string(index=False))
 
 
 best_model_name = comparison.iloc[0]['Model']
+
 best_model = trained_models[best_model_name]
 
 print('\nBest Model:', best_model_name)
 
+best_model.fit(X_train, y_train)
+
+pred = best_model.predict(X_test)
+
+acc = accuracy_score(y_test, pred)
+
+recall = recall_score(
+    y_test,
+    pred,
+    pos_label='At Risk'
+)
+
+f1 = f1_score(
+    y_test,
+    pred,
+    pos_label='At Risk'
+)
+
+print('\nFINAL TEST RESULTS')
+
+print('Accuracy:', acc)
+print('Recall:', recall)
+print('F1 Score:', f1)
+
+print('\nClassification Report:\n')
+print(classification_report(y_test, pred))
+
+cm = confusion_matrix(
+    y_test,
+    pred,
+    labels=['At Risk', 'Pass']
+)
+
+print('\nConfusion Matrix:\n', cm)
 
 os.makedirs('models', exist_ok=True)
 

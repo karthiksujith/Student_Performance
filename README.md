@@ -82,6 +82,8 @@ The model uses the following 10 input features:
 | `Fedu` | Father's education level |
 | `traveltime` | Travel time to school |
 
+**Feature Selection Note:** The features `G1` and `G2` were excluded to avoid using previous examination grades as input features and to focus on student background, study habits, and support-related information.
+
 ## ⚙️ Machine Learning Workflow
 
 1. **Data loading:** Load the CSV dataset using Pandas.
@@ -93,9 +95,9 @@ The model uses the following 10 input features:
    - Apply `StandardScaler` to numerical features.
    - Apply `OneHotEncoder` to categorical features.
 7. **Model training:** Train and compare three classification algorithms: Logistic Regression, Decision Tree, and Random Forest.
-8. **Model evaluation:** Evaluate all three models using accuracy, recall, and F1-score for the `At Risk` class. Select the best-performing model based on its F1-score.
-9. **Model saving:** Save the complete preprocessing and classification pipeline using Joblib.
-10. **Web deployment:** Load the saved model into Streamlit to generate predictions from user inputs.
+8. **Model evaluation:** Compare the three models using 5-fold Stratified Cross-Validation on the training data. Select the best model based on the average F1-score of the At Risk class.
+9. **Final evaluation:** Evaluate the selected model once on the separate test dataset.
+10. **Model saving:** Save the complete preprocessing and classification pipeline using Joblib.
 
 ## 🤖 Model Details
 
@@ -126,15 +128,45 @@ The model is evaluated using:
 - **Classification report:** Provides precision, recall, F1-score, and support for each class.
 - **Confusion matrix:** Shows correct and incorrect predictions for both classes.
 
-Actual evaluation scores depend on the dataset and training run.
+## Cross-Validation Results
+
+The models were compared using 5-fold Stratified Cross-Validation on the training dataset.
+
+| Model | Accuracy | At Risk Recall | At Risk F1 |
+|---|---:|---:|---:|
+| Logistic Regression | 70.90% | 56.71% | 56.20% |
+| Random Forest | 65.55% | 50.05% | 49.44% |
+| Decision Tree | 64.90% | 46.24% | 45.52% |
+
+Logistic Regression achieved the highest average F1-score and was selected as the final model.
+
+## Final Test Results
+
+The selected Logistic Regression model was evaluated on a separate test dataset containing 79 records.
+
+- Accuracy: 67.09%
+- At Risk Precision: 50.00%
+- At Risk Recall: 46.15%
+- At Risk F1-score: 48.00%
+
+### Confusion Matrix
+
+| Actual / Predicted | At Risk | Pass |
+|---|---:|---:|
+| At Risk | 12 | 14 |
+| Pass | 12 | 41 |
+
+The model correctly identified 12 out of 26 students who were at risk, while 14 at-risk students were incorrectly classified as Pass. This indicates that identifying at-risk students remains an area for improvement.
 
 ## 💻 Setup
 
 ### 1. Clone the repository
 
+```bash
 git clone https://github.com/karthiksujith/Student_Performance.git
 
 cd Student_Performance
+```
 
 ### 2. Create a virtual environment
 
@@ -152,7 +184,7 @@ venv\Scripts\activate
 
 ### 3. Install dependencies
 
-Create a `requirements.txt` file containing:
+The project already includes a `requirements.txt` file containing the required dependencies:
 
 ```text
 pandas
@@ -162,7 +194,7 @@ streamlit
 joblib
 ```
 
-Install the required packages:
+Install the packages using:
 
 ```bash
 pip install -r requirements.txt
@@ -219,7 +251,7 @@ The application displays the predicted class (`PASS` or `AT RISK`) and the estim
 
 ## ⚠️ Limitations
 
-- - The selected model may not capture all complex relationships between student characteristics and academic outcomes.
+- The selected model may not capture all complex relationships between student characteristics and academic outcomes.
 - The model's predictions are estimates and may not accurately represent every student's circumstances.
 - An at-risk prediction should not be treated as a definitive judgment about a student's ability or future.
 - The probability displayed by the application is a model estimate and is not necessarily a calibrated real-world probability.
@@ -230,5 +262,5 @@ The application displays the predicted class (`PASS` or `AT RISK`) and the estim
 - Improve probability calibration and assess performance on independent datasets.
 - Perform feature importance analysis and model interpretation.
 - Add automated data validation and improved error handling.
-- Refactor the training and prediction scripts into reusable functions to improve code readability, maintainability, and testing.
+- Improve code organization and add input validation and error handling.
 - Deploy the application to a cloud hosting platform.
